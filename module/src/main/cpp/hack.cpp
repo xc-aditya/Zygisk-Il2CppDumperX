@@ -20,9 +20,11 @@
 void hack_start(const char *game_data_dir) {
     bool load = false;
     for (int i = 0; i < 10; i++) {
+        LOGD("waiting for libil2cpp.so, attempt %d/10", i + 1);
         void *handle = xdl_open("libil2cpp.so", 0);
         if (handle) {
             load = true;
+            LOGI("libil2cpp.so found, handle %p", handle);
             il2cpp_api_init(handle);
             il2cpp_dump(game_data_dir);
             break;
@@ -156,6 +158,7 @@ bool NativeBridgeLoad(const char *game_data_dir, int api_level, void *data, size
             LOGI("NativeBridgeGetTrampoline %p", callbacks->getTrampoline);
 
             int fd = syscall(__NR_memfd_create, "anon", MFD_CLOEXEC);
+            LOGD("memfd_create fd: %d", fd);
             ftruncate(fd, (off_t) length);
             void *mem = mmap(nullptr, length, PROT_WRITE, MAP_SHARED, fd, 0);
             memcpy(mem, data, length);
@@ -179,9 +182,15 @@ bool NativeBridgeLoad(const char *game_data_dir, int api_level, void *data, size
                 LOGI("JNI_OnLoad %p", init);
                 init(vms, (void *) game_data_dir);
                 return true;
+            } else {
+                LOGE("Failed to load arm library via native bridge");
             }
             close(fd);
+        } else {
+            LOGE("NativeBridgeItf not found");
         }
+    } else {
+        LOGE("Unable to open native bridge library");
     }
     return false;
 }
@@ -204,6 +213,7 @@ void hack_prepare(const char *game_data_dir, void *data, size_t length) {
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     auto game_data_dir = (const char *) reserved;
+    LOGD("arm JNI_OnLoad, game_data_dir: %s", game_data_dir);
     std::thread hack_thread(hack_start, game_data_dir);
     hack_thread.detach();
     return JNI_VERSION_1_6;

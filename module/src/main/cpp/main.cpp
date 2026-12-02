@@ -31,6 +31,7 @@ public:
     }
 
     void postAppSpecialize(const AppSpecializeArgs *) override {
+        LOGD("postAppSpecialize: enable_hack=%d", enable_hack);
         if (enable_hack) {
             std::thread hack_thread(hack_prepare, game_data_dir, data, length);
             hack_thread.detach();
@@ -51,6 +52,7 @@ private:
             enable_hack = true;
             game_data_dir = new char[strlen(app_data_dir) + 1];
             strcpy(game_data_dir, app_data_dir);
+            LOGD("app_data_dir: %s", app_data_dir);
 
 #if defined(__i386__)
             auto path = "zygisk/armeabi-v7a.so";
@@ -59,6 +61,7 @@ private:
             auto path = "zygisk/arm64-v8a.so";
 #endif
 #if defined(__i386__) || defined(__x86_64__)
+            LOGD("loading arm shim: %s", path);
             int dirfd = api->getModuleDir();
             int fd = openat(dirfd, path, O_RDONLY);
             if (fd != -1) {
@@ -67,11 +70,14 @@ private:
                 length = sb.st_size;
                 data = mmap(nullptr, length, PROT_READ, MAP_PRIVATE, fd, 0);
                 close(fd);
+                LOGD("arm shim mapped: %zu bytes", length);
             } else {
-                LOGW("Unable to open arm file");
+                LOGW("Unable to open arm file: %s", path);
             }
 #endif
         } else {
+            enable_hack = false;
+            LOGD("skip package: %s", package_name);
             api->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
         }
     }
