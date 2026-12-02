@@ -5,6 +5,7 @@
 #include "hack.h"
 #include "il2cpp_dump.h"
 #include "log.h"
+#include "crash_handler.h"
 #include "xdl.h"
 #include <cstring>
 #include <cstdio>
@@ -212,6 +213,7 @@ void hack_prepare(const char *game_data_dir, void *data, size_t length) {
 #if defined(__arm__) || defined(__aarch64__)
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
+    install_crash_handler();
     auto game_data_dir = (const char *) reserved;
     LOGD("arm JNI_OnLoad, game_data_dir: %s", game_data_dir);
     std::thread hack_thread(hack_start, game_data_dir);

@@ -10,6 +10,7 @@
 #include "zygisk.hpp"
 #include "game.h"
 #include "log.h"
+#include "crash_handler.h"
 
 using zygisk::Api;
 using zygisk::AppSpecializeArgs;
@@ -18,6 +19,7 @@ using zygisk::ServerSpecializeArgs;
 class MyModule : public zygisk::ModuleBase {
 public:
     void onLoad(Api *api, JNIEnv *env) override {
+        install_crash_handler();
         this->api = api;
         this->env = env;
     }
